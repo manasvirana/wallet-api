@@ -40,20 +40,14 @@ Account responses contain `accountId` and `balancePaise`. Send amounts as positi
 
 ## How I used Codex
 
-**Design first, then prompts.** Before opening Codex I decided the shape: integer paise, one transaction per transfer, a conditional debit (`WHERE balance_paise >= ?`) instead of read-then-write, and 409 for insufficient funds. I chose Java and Spring MVC because I know them well and SQLite's JDBC calls are blocking. The service uses `JdbcClient` with plain SQL so the overdraft check is visible in the query.
-
-**Small steps.** Codex built it in stages (scaffold, endpoints, transfer, tests). I approved each command, read each diff, and ran the API myself in PowerShell between steps instead of trusting its summary.
-
-**Pushing back.** My first manual check only showed account creation and a deposit, so I asked to see both balances after a successful transfer and again after a refusal.
-
-**Asking for proof.** I didn't accept "tests pass." I asked Codex to rerun the concurrency test several times, to prove balances survive a restart, and to remove the debit guard in a temporary copy to see whether my overdraft test would fail. It did, and it also showed the API returning 500 instead of 409. That is why the guard and the database constraint both exist.
+I decided the design first, then had Codex build it in small steps while I read each diff and ran the API myself. When my first manual check was too thin, I asked for balances after both a success and a refusal. The debit guard experiment above came from asking for proof instead of accepting "tests pass."
 
 ## One thing I'd change
 
 I'd add idempotency keys to deposits and transfers. A client that retries after a timeout can't tell whether the first request worked, so it could move money twice.
 
-How I'd do it: accept an Idempotency-Key header and add a table with the key, a hash of the request body and the stored response. Inside the same transaction as the balance change, insert the key first. If it already exists with the same body, return the stored response and move nothing. If it exists with a different body, return 422. Because the key and the balance change commit together, a crash can't leave one without the other.
+**How I'd do it:** accept an `Idempotency-Key` header and add a table with the key, a hash of the request body and the stored response. Inside the same transaction as the balance change, insert the key first. If it already exists with the same body, return the stored response and move nothing. If it exists with a different body, return 422. Because the key and the balance change commit together, a crash can't leave one without the other.
 
-How I'd test it: send the same transfer twice and check the balance moved once, then send 10 identical requests at the same time and check one effect.
+**How I'd test it:** send the same transfer twice and check the balance moved once, then send 10 identical requests at the same time and check one effect.
 
-Not deployed. I skipped a live URL to stay near the hour. I ruled out Render's free tier because its disk resets on restart, which would wipe balances. To host it, I'd use a small server with a persistent volume.
+**Not deployed.** I skipped a live URL to keep the scope small. I ruled out Render's free tier because its disk resets on restart, which would wipe balances. To host it, I'd use a small server with a persistent volume.
