@@ -50,4 +50,10 @@ Account responses contain `accountId` and `balancePaise`. Send amounts as positi
 
 ## One thing I'd change
 
-I'd add idempotency keys to deposits and transfers, storing each key and its result in the same transaction as the balance change. If a client retries after a timeout, the API could then return the original result without moving money a second time.
+I'd add idempotency keys to deposits and transfers. A client that retries after a timeout can't tell whether the first request worked, so it could move money twice.
+
+How I'd do it: accept an Idempotency-Key header and add a table with the key, a hash of the request body and the stored response. Inside the same transaction as the balance change, insert the key first. If it already exists with the same body, return the stored response and move nothing. If it exists with a different body, return 422. Because the key and the balance change commit together, a crash can't leave one without the other.
+
+How I'd test it: send the same transfer twice and check the balance moved once, then send 10 identical requests at the same time and check one effect.
+
+I left it out to stay inside the hour.
