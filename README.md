@@ -48,8 +48,6 @@ Account responses contain `accountId` and `balancePaise`. Send amounts as positi
 
 **Asking for proof.** I didn't accept "tests pass." I asked Codex to rerun the concurrency test several times, to prove balances survive a restart, and to remove the debit guard in a temporary copy to see whether my overdraft test would fail. It did, and it also showed the API returning 500 instead of 409. That is why the guard and the database constraint both exist.
 
-I also used a separate AI assistant to talk through the design and to review this README before submitting.
-
 ## One thing I'd change
 
-I'd add idempotency keys to deposits and transfers, storing each key and its result in the same transaction as the balance change. If a client retries after a timeout, the API could then return the original result without moving money a second time.s
+I'd add idempotency keys to deposits and transfers, storing each key and its result in the same transaction as the balance change. If a client retries after a timeout, the API could then return the original result without moving money a second time.
